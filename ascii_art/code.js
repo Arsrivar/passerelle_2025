@@ -1,33 +1,41 @@
 // DOM Initialization.
 window.onload = () => {
-  // Variables
-  let rows = 0;
-  let cols = 0;
-  let currentHue = Math.floor(Math.random() * 360); // Start with a random hue.
-  // Constants
-const timeout = 300; //EDIT
-const timeout2 = 500; //EDIT
-const timeout3 = 500; //EDIT
-  const primary = "&nbsp;"; // Initial char.
-// First 
-const center = ['Ali Express', 'Cars3D', 'Random Text generator Type shit',]; //EDIT
-const tertiary = ['.', '*', '•', '°']; //EDIT
-const secondary = ['\\', '/', '|', '-', '_','&boxv;','&boxh;','&boxvl;','&boxvl;','&boxhd;','&boxhu;']; //EDIT
-const max = 2; // First circle around center.
-const max2 = 3; // 2nd circle around center.
-const max3 = 4; // 3rd circle around center.
-const max4 = 5; // 4th circle around center.
-  const calculateGridSize = () => {
-      // Create a test SPAN.
-    const testSpan = document.createElement('span');
-    testSpan.innerHTML = '&nbsp;';
-    testSpan.style.visibility = 'hidden';
-    document.body.appendChild(testSpan);
-  // Compute the cell size.
-    const cellWidth = testSpan.offsetWidth;
-    const cellHeight = testSpan.offsetHeight;
-  // NO MORE NEEDED, REMOVE
-    document.body.removeChild(testSpan);
+    // Variables
+    let rows = 0;
+    let cols = 0;
+    let currentHue = Math.floor(Math.random() * 360); // Start with a random hue.
+    let animationInterval;
+    
+    // Constants
+    const timeout = 300;
+    const timeout2 = 500;
+    const timeout3 = 500;
+    const primary = "&nbsp;"; // Initial char.
+    
+    // Character sets
+    const center = ['Ali Express', 'Cars3D', 'Random Text generator Type shit'];
+    const tertiary = ['.', '*', '•', '°'];
+    const secondary = ['\\', '/', '|', '-', '_','&boxv;','&boxh;','&boxvl;','&boxvl;','&boxhd;','&boxhu;'];
+    
+    // Animation circles
+    const max = 2;
+    const max2 = 3;
+    const max3 = 4;
+    const max4 = 5;
+
+    const calculateGridSize = () => {
+        // Create a test SPAN.
+        const testSpan = document.createElement('span');
+        testSpan.innerHTML = '&nbsp;';
+        testSpan.style.visibility = 'hidden';
+        document.body.appendChild(testSpan);
+        
+        // Compute the cell size.
+        const cellWidth = testSpan.offsetWidth;
+        const cellHeight = testSpan.offsetHeight;
+        
+        // Remove test span
+        document.body.removeChild(testSpan);
 
     cols = Math.floor(window.innerWidth / cellWidth) ;
     rows = Math.floor(window.innerHeight / cellHeight)+10; // EDIT to avoid scroll bar.
