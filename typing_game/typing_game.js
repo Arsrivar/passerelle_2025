@@ -10,19 +10,21 @@
  * - Improve display.
  */
 this.onload = async ()=>{
-         /*********************************************
+    /*********************************************
      * VARIABLES
      ********************************************/
     let randomWords=''; // The words sentence the user needs to type.
-    let startTime=0; // Time the user takes to type the word (updated every millisecond).
-    let timerRecorded=0; // timer record (updated every cents of second).
+    let startTime=0; // Timestamp when the user starts typing.
+    let timerRecorded=0; // Elapsed time in seconds.
     let intervalID=0;// an ID for the Timer so that we can stop it.
     let allRecords = []; // Array of timer recorded.
     let lastWasDead = false; // Trick for ô style double strokes
+
     /*********************************************
      * CONSTANTS
      ********************************************/
     const apiUrl = "https://random-word-api.herokuapp.com";
+
     /**
      * get the HTML elements
      */
@@ -31,11 +33,21 @@ this.onload = async ()=>{
     const startBtn = document.querySelector('#startgame');// start button
     const allRecordsOL = document.querySelector('#allRecords'); // list of records
     const nbWordInput = document.querySelector("#nb");
-    const lengthInput = document.querySelector("#len");//==> EXPLAIN THIS LINE OF CODE
+    const lengthInput = document.querySelector("#len");// Gets the input element for word length
     const typeWordP = document.querySelector('#typedword');// get the html element for user typed
+
+    // Timer update function
+    function updateTimer() {
+        if (startTime > 0) {
+            timerRecorded = (Date.now() - startTime) / 1000; // Calculate elapsed time in seconds
+            timerP.textContent = `time: ${timerRecorded.toFixed(2)}s`; // Update display
+        }
+    }
+
     // Add an event listener to listen to keyboard type.
     typeWordP.addEventListener('input',onInput);
     startBtn.addEventListener('click',startGame); // listen to click on start button
+
     document.addEventListener('keydown', (event) => {
         const keyTyped = event.key;
         if (keyTyped === "Dead") {
@@ -52,6 +64,7 @@ this.onload = async ()=>{
             }
         }
     });
+
     async function startGame(){
         clearInterval(intervalID); // Reset the interval loop
         // Get language
@@ -61,18 +74,20 @@ this.onload = async ()=>{
         randomWordP.textContent = randomWords; // put the random word in the P element
         // Resetting 
         typeWordP.innerHTML = typeWordP.value = "";
-        timerRecorded = startTime = 0; // Init times.
+        timerRecorded = 0;
+        startTime = Date.now(); // Set start time to current timestamp
         // Start the timer.
         intervalID = setInterval(updateTimer,10);
         // Stop blinking
         timerP.classList.remove('blink');
         randomWordP.classList.remove('blink');
-        // Putting the ouse caret in the text box.
-        // Oppposite is call blur.
+        // Putting the mouse caret in the text box.
+        // Opposite is call blur.
         typeWordP.focus();
     }
+
     /**
-     * ==> EXPLAIN what the function startGame() does
+     * Handles user input events - checks typed text against target word
      * @param event
      */
     function onInput(event){
@@ -85,15 +100,16 @@ this.onload = async ()=>{
             randomWordP.innerHTML = wordHighlighter(typedString);
         }
     }
+
     /**
-     * ==> EXPLAIN
+     * Highlights correct and incorrect characters in the target word
      * @param text
      * @returns {string}
      */
     function wordHighlighter(text){
         let displayText = '';
         let end = randomWords.substring(text.length);
-        // console.log(text, end);
+        
         for (let i = 0; i < text.length; i++) {
             // Loop through all char of typed and compare to the current word
             // and replace spaces by non breaking spaces...
@@ -108,12 +124,13 @@ this.onload = async ()=>{
         }
         return displayText + end;
     }
+
     /**
-     * ==> EXPLAIN
+     * Checks if the typed word matches the target word and handles completion
      * @param {String} typed
      */
     function checkWord(typed){
-        //==> EXPLAIN THIS if BLOCK OF CODE (these 4 lines below)
+        // Check if the typed text exactly matches the target words
         if(typed === randomWords){
             clearInterval(intervalID);
             typeWordP.blur();
@@ -124,17 +141,19 @@ this.onload = async ()=>{
             allRecordsOL.innerHTML = "";
             allRecords.forEach(element => {
                 const li = document.createElement("li");
-                li.textContent = `${element.time}s (${element.word})`;
+                li.textContent = `${element.time.toFixed(2)}s (${element.word})`;
                 allRecordsOL.appendChild(li);
             });
-            timerRecorded = startTime = 0;
+            timerRecorded = 0;
+            startTime = 0;
         }
     }
+
     /**
-     * ==> EXPLAIN
-     * @param lngth
-     * @param nmber
-     * @param lng
+     * Fetches random words from the API based on parameters
+     * @param lngth - length of words
+     * @param nmber - number of words
+     * @param lng - language
      * @returns {Promise<*>}
      */
     async function getRandomWord(lngth, nmber, lng){
@@ -143,7 +162,7 @@ this.onload = async ()=>{
         const url = `${apiUrl}/word?length=${lngth}&number=${nmber}&lang=${lng}`;
         // Call http.
         const response = await fetch(url);
-        // Get the rsponse data.
+        // Get the response data.
         const data = await response.json();
         // Return the data to the function call.
         return data.join(" ");
