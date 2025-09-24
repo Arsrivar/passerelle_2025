@@ -64,6 +64,25 @@ this.onload = async ()=>{
             }
         }
     });
+const createLanguageButtons = (languages) => {
+    const languagesDiv = document.getElementById("languages");
+    languages.forEach(lang => {
+        const label = document.createElement("label");
+        label.setAttribute("for", lang);
+        label.textContent = lang.charAt(0).toUpperCase() + lang.slice(1);
+        const input = document.createElement("input");
+        input.setAttribute("type", "radio");
+        input.setAttribute("name", "lang");
+        input.setAttribute("value", lang);
+        if (lang === "en") {
+            input.setAttribute("checked", "checked");
+        }
+        languagesDiv.appendChild(label);
+        languagesDiv.appendChild(input);
+    });
+
+    
+};
 
     async function startGame(){
         clearInterval(intervalID); // Reset the interval loop
@@ -167,4 +186,8 @@ this.onload = async ()=>{
         // Return the data to the function call.
         return data.join(" ");
     }
-}
+    getLanguages().then(()=>{
+        startBtn.computedStyleMap.display='inline-block';
+        window.addEventListener('keydown',onKeyDown);
+        startBtn.addEventListener('click', startGame);
+    })}
