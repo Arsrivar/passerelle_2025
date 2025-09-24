@@ -10,12 +10,13 @@ const timeout2 = 500; //EDIT
 const timeout3 = 500; //EDIT
   const primary = "&nbsp;"; // Initial char.
 // First 
-const center = ['@', '®', '©',]; //EDIT
+const center = ['Ali Express', 'Cars3D', 'Random Text generator Type shit',]; //EDIT
 const tertiary = ['.', '*', '•', '°']; //EDIT
 const secondary = ['\\', '/', '|', '-', '_','&boxv;','&boxh;','&boxvl;','&boxvl;','&boxhd;','&boxhu;']; //EDIT
 const max = 2; // First circle around center.
 const max2 = 3; // 2nd circle around center.
-
+const max3 = 4; // 3rd circle around center.
+const max4 = 5; // 4th circle around center.
   const calculateGridSize = () => {
       // Create a test SPAN.
     const testSpan = document.createElement('span');
@@ -28,8 +29,18 @@ const max2 = 3; // 2nd circle around center.
   // NO MORE NEEDED, REMOVE
     document.body.removeChild(testSpan);
 
-    cols = Math.floor(window.innerWidth / cellWidth) + 4;
-    rows = Math.floor(window.innerHeight / cellHeight) + 1;
+    cols = Math.floor(window.innerWidth / cellWidth) ;
+    rows = Math.floor(window.innerHeight / cellHeight)+10; // EDIT to avoid scroll bar.
+    // Prevent window from being resized larger than current size
+
+    window.resizeTo(window.innerWidth, window.innerHeight);
+    window.addEventListener('resize', () => {
+      if (window.innerWidth > cols * cellWidth || window.innerHeight > rows * cellHeight) {
+        window.resizeTo(cols * cellWidth, rows * cellHeight);
+      }
+    });
+    document.body.style.overflow = 'hidden'; // Disable scrollbar
+    // console.log(cols, rows);
   };
   const ballChanger=(e)=>{
     // console.log(e);
@@ -44,10 +55,7 @@ const max2 = 3; // 2nd circle around center.
     for (let k = 0; k < rows; k++) { // Loop the rows.
       for (let l = 0; l < cols; l++) { // loop the columns.
       const item = document.querySelector(`#id${k}-${l}`); // Select the cell.
-      if (!item) {
-        // Skipp if error
-        continue;
-      }
+        if (!item) continue; // If not found, skip it.
       // Compute Euclidian distance from K,l to x,y
       const distance = Math.sqrt((k - x) ** 2 + (l - y) ** 2);
       console.log(distance);
@@ -76,7 +84,7 @@ const animateItem = (item, char, delay, extraClass) => {
     // Launch a function with delay to make the end status of the cell.
   setTimeout(() => {
     item.innerHTML = primary; // Get back to the initial char. 
-    item.style.backgroundColor = `hsla(${currentHue%360}, 100%, 50%, .3)`; //EDIT
+    item.style.backgroundColor = `hsla(${currentHue%360}, 100%, 50%, 0)`; //EDIT
     item.classList.remove(extraClass);
   }, delay * 2);
 };
