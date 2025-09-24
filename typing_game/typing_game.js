@@ -4,6 +4,10 @@
  * 
  * @todo :
  * - Load current api languages.
+ *      1. Fetch the language list from the API <<<<<<
+ *      2. Loop through it
+ *      3. Create input buttons in the loop
+ *      3. add the inputs in div id="languages" ()
  * - Add levels and auto increase word count and length.
  * - Add penalty when user skips word.
  * - Add username associated with the records.
@@ -47,7 +51,6 @@ this.onload = async ()=>{
     // Add an event listener to listen to keyboard type.
     typeWordP.addEventListener('input',onInput);
     startBtn.addEventListener('click',startGame); // listen to click on start button
-
     document.addEventListener('keydown', (event) => {
         const keyTyped = event.key;
         if (keyTyped === "Dead") {
@@ -64,26 +67,6 @@ this.onload = async ()=>{
             }
         }
     });
-const createLanguageButtons = (languages) => {
-    const languagesDiv = document.getElementById("languages");
-    languages.forEach(lang => {
-        const label = document.createElement("label");
-        label.setAttribute("for", lang);
-        label.textContent = lang.charAt(0).toUpperCase() + lang.slice(1);
-        const input = document.createElement("input");
-        input.setAttribute("type", "radio");
-        input.setAttribute("name", "lang");
-        input.setAttribute("value", lang);
-        if (lang === "en") {
-            input.setAttribute("checked", "checked");
-        }
-        languagesDiv.appendChild(label);
-        languagesDiv.appendChild(input);
-    });
-
-    
-};
-
     async function startGame(){
         clearInterval(intervalID); // Reset the interval loop
         // Get language
@@ -104,7 +87,6 @@ const createLanguageButtons = (languages) => {
         // Opposite is call blur.
         typeWordP.focus();
     }
-
     /**
      * Handles user input events - checks typed text against target word
      * @param event
@@ -179,6 +161,7 @@ const createLanguageButtons = (languages) => {
         // String interpolated url with parameters as variables
         console.log(lng);
         const url = `${apiUrl}/word?length=${lngth}&number=${nmber}&lang=${lng}`;
+        // const url = `${apiUrl}/languages`;
         // Call http.
         const response = await fetch(url);
         // Get the response data.
@@ -186,8 +169,4 @@ const createLanguageButtons = (languages) => {
         // Return the data to the function call.
         return data.join(" ");
     }
-    getLanguages().then(()=>{
-        startBtn.computedStyleMap.display='inline-block';
-        window.addEventListener('keydown',onKeyDown);
-        startBtn.addEventListener('click', startGame);
-    })}
+}
