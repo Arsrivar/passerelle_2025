@@ -29,16 +29,25 @@ this.onload = async ()=>{
      ********************************************/
     const apiUrl = "https://random-word-api.herokuapp.com";
 
+    // Apply saved theme (from settings page)
+    try {
+        const savedTheme = localStorage.getItem('tg_theme');
+        if (savedTheme === 'light' || savedTheme === 'dark') {
+            document.body.dataset.theme = savedTheme;
+        }
+    } catch (_) {}
+
     /**
      * get the HTML elements
      */
     const randomWordP = document.querySelector('#randomword');// get the html element for randWord
     const timerP = document.querySelector("#timer");// get the timer P element
-    const startBtn = document.querySelector('#startgame');// start button
-    const allRecordsOL = document.querySelector('#allRecords'); // list of records
+    const startBtn = document.querySelector('#startgame');// start/stop button
+    const lastTimeSpan = document.querySelector('#lastTime');
     const nbWordInput = document.querySelector("#nb");
     const lengthInput = document.querySelector("#len");// Gets the input element for word length
     const typeWordP = document.querySelector('#typedword');// get the html element for user typed
+    const languagesDiv = document.querySelector('#languages'); // container for language radio buttons
 
     // Timer update function
     function updateTimer() {
@@ -48,9 +57,26 @@ this.onload = async ()=>{
         }
     }
 
+    // Load saved records
+    try {
+        const saved = JSON.parse(localStorage.getItem('tg_records')||'[]');
+        if (Array.isArray(saved)) allRecords = saved;
+    } catch(_) {}
+
+    // Build languages from API
+    await loadLanguages();
+
     // Add an event listener to listen to keyboard type.
     typeWordP.addEventListener('input',onInput);
-    startBtn.addEventListener('click',startGame); // listen to click on start button
+    // Toggle start/stop on single button
+    startBtn.addEventListener('click', () => {
+        if (startTime > 0) {
+            stopGame();
+        } else {
+            startGame();
+        }
+    });
+    // Username feature removed
     document.addEventListener('keydown', (event) => {
         const keyTyped = event.key;
         if (keyTyped === "Dead") {
@@ -71,8 +97,14 @@ this.onload = async ()=>{
         clearInterval(intervalID); // Reset the interval loop
         // Get language
         const langInput = document.querySelector("[name='lang']:checked");
-        // Fetch the random from the API.
-        randomWords = await getRandomWord(lengthInput.value, nbWordInput.value, langInput.value);
+        const langValue = langInput ? langInput.value : 'en';
+        // Fetch the random from the API with fallback.
+        try {
+            randomWords = await getRandomWord(lengthInput.value, nbWordInput.value, langValue);
+        } catch(err){
+            console.warn('Falling back to local words due to error:', err);
+            randomWords = fallbackGenerateWords(Number(lengthInput.value)||2, Number(nbWordInput.value)||1, langValue).join(' ');
+        }
         randomWordP.textContent = randomWords; // put the random word in the P element
         // Resetting 
         typeWordP.innerHTML = typeWordP.value = "";
@@ -80,6 +112,8 @@ this.onload = async ()=>{
         startTime = Date.now(); // Set start time to current timestamp
         // Start the timer.
         intervalID = setInterval(updateTimer,10);
+        // Update button label
+        startBtn.textContent = "Stop";
         // Stop blinking
         timerP.classList.remove('blink');
         randomWordP.classList.remove('blink');
@@ -100,6 +134,19 @@ this.onload = async ()=>{
         if(!lastWasDead){
             randomWordP.innerHTML = wordHighlighter(typedString);
         }
+    }
+    async function stopGame(){
+        clearInterval(intervalID);
+        startTime = 0;
+        timerRecorded = 0;
+        timerP.textContent = `time: 0.00s`; 
+        randomWordP.textContent = "Click Start to play again!";
+        typeWordP.innerHTML = typeWordP.value = "";
+        typeWordP.blur();
+        timerP.classList.remove('blink');
+        randomWordP.classList.remove('blink');
+        // Update button label
+        startBtn.textContent = "Start";
     }
 
     /**
@@ -137,16 +184,15 @@ this.onload = async ()=>{
             typeWordP.blur();
             timerP.setAttribute("class","blink");
             randomWordP.classList.add("blink");
-            allRecords.push( {time: timerRecorded, word:typed });
-            allRecords.sort((a, b) => a.time - b.time);
-            allRecordsOL.innerHTML = "";
-            allRecords.forEach(element => {
-                const li = document.createElement("li");
-                li.textContent = `${element.time.toFixed(2)}s (${element.word})`;
-                allRecordsOL.appendChild(li);
-            });
+            const username = (localStorage.getItem('tg_username')||'').trim();
+            const record = { time: timerRecorded, word: typed, user: username, ts: Date.now() };
+            allRecords.push(record);
+            try { localStorage.setItem('tg_records', JSON.stringify(allRecords)); } catch(_) {}
+            if (lastTimeSpan) lastTimeSpan.textContent = `${timerRecorded.toFixed(2)}s`;
             timerRecorded = 0;
             startTime = 0;
+            // Reset button label on completion
+            startBtn.textContent = "Start";
         }
     }
 
@@ -158,15 +204,103 @@ this.onload = async ()=>{
      * @returns {Promise<*>}
      */
     async function getRandomWord(lngth, nmber, lng){
-        // String interpolated url with parameters as variables
-        console.log(lng);
         const url = `${apiUrl}/word?length=${lngth}&number=${nmber}&lang=${lng}`;
-        // const url = `${apiUrl}/languages`;
-        // Call http.
-        const response = await fetch(url);
-        // Get the response data.
-        const data = await response.json();
-        // Return the data to the function call.
-        return data.join(" ");
+        try {
+            const response = await fetch(url);
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const data = await response.json();
+            if (!Array.isArray(data) || data.length === 0) throw new Error('Empty data');
+            return data.join(" ");
+        } catch (e) {
+            // Fallback to local generation
+            const words = fallbackGenerateWords(Number(lngth)||2, Number(nmber)||1, lng);
+            return words.join(' ');
+        }
+    }
+
+    // Local fallback generator when API is unavailable.
+    function fallbackGenerateWords(length, count, lang){
+        const dict = getLocalDictionary(lang);
+        const filtered = dict.filter(w => w.length >= Math.max(1, length));
+        const source = filtered.length ? filtered : dict;
+        const out = [];
+        for (let i=0; i<count; i++){
+            if (source.length) {
+                out.push(source[Math.floor(Math.random()*source.length)]);
+            } else {
+                out.push(randomLetters(length));
+            }
+        }
+        return out;
+    }
+    function randomLetters(n){
+        const letters = 'abcdefghijklmnopqrstuvwxyz';
+        let s='';
+        for (let i=0;i<n;i++) s += letters[Math.floor(Math.random()*letters.length)];
+        return s;
+    }
+    function getLocalDictionary(lang){
+        const common = ['alpha','bravo','charlie','delta','echo','foxtrot','golf','hotel','india','juliet','kilo','lima','mike','november','oscar','papa','quebec','romeo','sierra','tango','uniform','victor','whiskey','xray','yankee','zulu'];
+        const maps = {
+            en: common,
+            fr: ['bonjour','fromage','baguette','rouge','bleu','vert','chat','chien','voiture','maison','ecole','amour','temps','pluie','soleil'],
+            de: ['hallo','welt','brot','wasser','schule','haus','auto','katze','hund','baum','blume','licht','tag','nacht'],
+            es: ['hola','mundo','pan','agua','escuela','casa','coche','gato','perro','arbol','flor','luz','dia','noche'],
+            it: ['ciao','mondo','pane','acqua','scuola','casa','auto','gatto','cane','albero','fiore','luce','giorno','notte']
+        };
+        return maps[lang] || common;
+    }
+    // Username feature removed
+
+    /**
+     * Fetch available languages and populate the #languages container with radio buttons
+     */
+    async function loadLanguages(){
+        try{
+            const res = await fetch(`${apiUrl}/languages`);
+            const langs = await res.json(); // expected array of codes: ["en","fr",...]
+            if(!Array.isArray(langs) || langs.length === 0){
+                console.warn('Languages API returned empty or invalid response. Keeping existing options.');
+                return;
+            }
+            // Clear current content
+            languagesDiv.innerHTML = '';
+            const defaultLang = langs.includes('en') ? 'en' : langs[0];
+            langs.forEach(code => {
+                const id = `lang-${code}`;
+                const label = document.createElement('label');
+                label.setAttribute('for', id);
+                label.textContent = languageNameFromCode(code);
+
+                const input = document.createElement('input');
+                input.type = 'radio';
+                input.name = 'lang';
+                input.id = id;
+                input.value = code;
+                if(code === defaultLang){
+                    input.checked = true;
+                }
+                languagesDiv.appendChild(label);
+                languagesDiv.appendChild(input);
+                languagesDiv.appendChild(document.createElement('br'));
+            });
+        }catch(err){
+            console.warn('Failed to load languages from API, using static list.', err);
+        }
+    }
+
+    /**
+     * Best-effort mapping from ISO code to readable label.
+     * Falls back to uppercased code if unknown.
+     */
+    function languageNameFromCode(code){
+        const map = {
+            en: 'English', fr: 'French', de: 'Deutsch', es: 'Spanish', it: 'Italian',
+            zh: 'Chinese', ja: 'Japanese', ru: 'Russian', pt: 'Portuguese', nl: 'Dutch',
+            sv: 'Swedish', no: 'Norwegian', da: 'Danish', fi: 'Finnish', pl: 'Polish',
+            tr: 'Turkish', ar: 'Arabic', he: 'Hebrew', cs: 'Czech', sk: 'Slovak',
+            hu: 'Hungarian', ro: 'Romanian', el: 'Greek', ko: 'Korean', th: 'Thai'
+        };
+        return map[code] || code.toUpperCase();
     }
 }

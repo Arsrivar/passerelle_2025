@@ -151,3 +151,107 @@ padding: 6px;
   box-shadow: none;
 }
 
+/* Floating change-username button */
+#changeUsername {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  padding: 10px 14px;
+  z-index: 1000;
+}
+
+/* Simple modal styles */
+.modal.hidden { display: none; }
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+}
+.modal-content {
+  background: #111;
+  border: 1px solid #333;
+  padding: 20px;
+  width: 90%;
+  max-width: 400px;
+  border-radius: 8px;
+  box-shadow: 0 6px 24px rgba(0,0,0,0.5);
+}
+.modal-content h3 { margin-top: 0; }
+.modal-content input[type="text"] {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 10px 0 16px;
+  background: #111;
+  color: #fff;
+  border: 1px solid #00ff88;
+}
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.modal-actions .secondary { background-color: #555; color: #fff; }
+
+/* High-contrast panels for visibility on dark bg */
+.settings, .item {
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.12);
+  padding: 12px;
+  border-radius: 8px;
+}
+
+/* Light theme overrides */
+body[data-theme="light"] {
+  background: #fff;
+  color: #000;
+}
+body[data-theme="light"] h1 { color: #005500; }
+body[data-theme="light"] input, body[data-theme="light"] button {
+  background-color: #eee;
+  color: #000;
+}
+body[data-theme="light"] .settings, body[data-theme="light"] .item {
+  background: rgba(0,0,0,0.03);
+  border: 1px solid rgba(0,0,0,0.12);
+}
+body[data-theme="light"] #typedword {
+  background: rgba(0,0,0,0.05);
+  border-color: #0077aa;
+}
+
+.button-like {
+  display: inline-block;
+  padding: 10px 14px;
+  background: #00ff00;
+  color: #000 !important;
+  text-decoration: none;
+  border-radius: 6px;
+  border: 1px solid #007700;
+}
+
+/* Make the typing box clearly outlined when focused */
+#typedword {
+  min-height: 48px;
+  background: rgba(0,0,0,0.4);
+  border: 1px solid #00ff88;
+}
+#typedword:focus {
+  border-color: #00ccff;
+  box-shadow: 0 0 0 2px rgba(0,204,255,0.3);
+}
+
+/* Make Start/Stop button stand out more */
+#startgame {
+  background: linear-gradient(180deg, #2aff2a, #00c800);
+  color: #000;
+  border: 2px solid #00ff88;
+}
+#startgame:hover {
+  filter: brightness(1.1);
+}
+
+/* Last time emphasis */
+.last-time {
+  color: #ff4444;
+  font-weight: bold;
+}
